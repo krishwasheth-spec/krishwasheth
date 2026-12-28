@@ -466,7 +466,56 @@ function showGeneratedTasks() {
   const container = document.getElementById("generatedTasks");
   if (!container) return;
 
-  const tasks = generateDailyTasks();
+  let savedTasks = JSON.parse(
+    localStorage.getItem("generatedFitnessTasks") || "null"
+  );
+
+  if (!savedTasks) {
+    savedTasks = generateDailyTasks();
+    localStorage.setItem(
+      "generatedFitnessTasks",
+      JSON.stringify(savedTasks)
+    );
+  }
+
+  container.innerHTML = "";
+
+  savedTasks.forEach((task, index) => {
+    const label = document.createElement("label");
+    label.style.display = "block";
+    label.style.padding = "12px";
+    label.style.margin = "8px 0";
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+
+    const completed = JSON.parse(
+      localStorage.getItem("completedFitnessTasks") || "[]"
+    );
+
+    checkbox.checked = completed.includes(index);
+
+    checkbox.onchange = () => {
+      const updated = JSON.parse(
+        localStorage.getItem("completedFitnessTasks") || "[]"
+      );
+
+      const next = checkbox.checked
+        ? [...new Set([...updated, index])]
+        : updated.filter(i => i !== index);
+
+      localStorage.setItem(
+        "completedFitnessTasks",
+        JSON.stringify(next)
+      );
+    };
+
+    label.append(checkbox, document.createTextNode(" " + task));
+    container.append(label);
+  });
+}
+
+
 
   container.innerHTML = tasks.map(task => `
     <label style="display:block; padding:12px; margin:8px 0;
@@ -475,17 +524,16 @@ function showGeneratedTasks() {
     </label>
   `).join("");
 }
-</script>
- 
-<section class="card" style="padding:20px; margin:20px 0;">
-  <h2>✨ Your Daily Task Generator</h2>
+ <section class="card" style="padding:20px; margin:20px 0;">
+  <h2>Your Daily Task Generator</h2>
   <p>Get three fresh tasks to work towards your goals.</p>
 
-  <button onclick="showGeneratedTasks()">
+  <button class="primary" onclick="showGeneratedTasks()">
     Generate My Tasks
   </button>
 
   <div id="generatedTasks" style="margin-top:15px;"></div>
 </section>
+</script>
 </body>
 </html>
