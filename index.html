@@ -515,15 +515,6 @@ function showGeneratedTasks() {
   });
 }
 
-
-
-  container.innerHTML = tasks.map(task => `
-    <label style="display:block; padding:12px; margin:8px 0;
-    border:1px solid #ddd; border-radius:10px;">
-      <input type="checkbox"> ${task}
-    </label>
-  `).join("");
-}
 </script>
  <section class="card" style="padding:20px; margin:20px 0;">
   <h2>Your Daily Task Generator</h2>
