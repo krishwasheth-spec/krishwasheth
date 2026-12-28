@@ -2,74 +2,420 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Fitness HQ</title>
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f5f6f1;
-      color: #26372f;
-    }
-
-    header {
-      background: white;
-      padding: 25px;
-      text-align: center;
-    }
-
-    h1 { color: #527c65; }
-
-    main {
-      max-width: 800px;
-      margin: 30px auto;
-      padding: 20px;
-    }
-
-    .card {
-      background: white;
-      padding: 25px;
-      margin-bottom: 20px;
-      border-radius: 15px;
-    }
-
-    button {
-      background: #527c65;
-      color: white;
-      padding: 12px 20px;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Fitness HQ</title>
+<style>
+:root{
+ --bg:#f5f6f2;--white:#fff;--green:#527c65;
+ --dark:#26372f;--muted:#89958d;--soft:#e9efe9;
+ --line:#e8ebe7;--gold:#d7ad63;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--dark);
+ font-family:Arial,sans-serif}
+button,input,select{font:inherit}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:230px;background:white;padding:28px 18px;
+ border-right:1px solid var(--line);flex-shrink:0}
+.brand{font-size:19px;font-weight:800;margin-bottom:40px}
+.brand span{color:var(--green)}
+.nav{display:flex;flex-direction:column;gap:8px}
+.nav button{border:0;background:none;text-align:left;padding:13px;
+ border-radius:10px;color:var(--muted);cursor:pointer}
+.nav button.active,.nav button:hover{background:var(--soft);color:var(--green)}
+.main{flex:1;min-width:0;padding:35px 5%}
+.top{display:flex;justify-content:space-between;align-items:center;
+ margin-bottom:28px}
+h1{font-size:29px;margin:0 0 8px}
+h2{font-size:19px;margin:0 0 18px}
+h3{font-size:15px;margin:0 0 12px}
+p{line-height:1.5}
+.muted{color:var(--muted);font-size:13px}
+.card{background:white;border:1px solid var(--line);
+ border-radius:17px;padding:22px;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.stat{font-size:30px;font-weight:800;margin:12px 0 5px}
+.tag{background:var(--soft);color:var(--green);padding:6px 10px;
+ border-radius:20px;font-size:11px}
+button.primary{background:var(--green);color:white;border:0;
+ border-radius:9px;padding:12px 17px;cursor:pointer}
+button.secondary{background:var(--soft);color:var(--green);border:0;
+ border-radius:9px;padding:11px 15px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{
+ outline:2px solid var(--green);outline-offset:2px}
+.task{display:flex;align-items:center;gap:12px;padding:13px 0;
+ border-bottom:1px solid var(--line)}
+.task:last-child{border-bottom:0}
+.task input{accent-color:var(--green);width:17px;height:17px}
+.done{text-decoration:line-through;color:var(--muted)}
+.bar{height:9px;background:var(--soft);border-radius:20px;overflow:hidden}
+.fill{height:100%;background:var(--green);transition:width .2s}
+.hidden{display:none!important}
+.field{display:flex;flex-direction:column;gap:7px;margin:14px 0}
+.field input,.field select{padding:12px;border:1px solid var(--line);
+ border-radius:9px;background:white;color:var(--dark)}
+.goal{display:inline-block;margin:5px;padding:10px 13px;
+ border:1px solid var(--line);border-radius:10px;font-size:13px}
+.goal input{accent-color:var(--green)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.day{background:var(--bg);border-radius:10px;padding:12px 3px;
+ text-align:center;font-size:12px}
+.day strong{display:block;margin-top:8px;font-size:17px}
+.day.active{background:var(--soft);color:var(--green)}
+.section{max-width:1000px}
+.hero{background:#e9efe9;padding:28px;border-radius:18px;margin-bottom:20px}
+.hero h2{font-size:23px}
+.mobilebrand{display:none}
+footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}
+@media(max-width:750px){
+ .layout{display:block}
+ .sidebar{width:100%;padding:15px;border-right:0;border-bottom:1px solid var(--line)}
+ .brand{margin-bottom:13px}
+ .nav{flex-direction:row;overflow-x:auto}
+ .nav button{white-space:nowrap;font-size:12px;padding:10px}
+ .main{padding:24px 15px}
+ .grid{grid-template-columns:1fr}
+ .top{align-items:flex-start}
+}
+</style>
 </head>
-
 <body>
-  <header>
-    <h1>MY FITNESS HQ</h1>
-    <p>Your personal fitness and wellness space</p>
-  </header>
+<div class="layout">
+<aside class="sidebar">
+ <div class="brand">MY <span>FITNESS HQ</span></div>
+ <div class="nav">
+  <button class="active" onclick="openPage('dashboard',this)">⌂ Dashboard</button>
+  <button onclick="openPage('planner',this)">▣ Daily planner</button>
+  <button onclick="openPage('goals',this)">◎ My goals</button>
+  <button onclick="openPage('calendar',this)">▦ Calendar</button>
+  <button onclick="openPage('coach',this)">✦ My coach</button>
+ </div>
+</aside>
 
-  <main>
-    <div class="card">
-      <h2>Welcome back!</h2>
-      <p>Let's make today count.</p>
-    </div>
+<main class="main">
+<div class="top">
+ <div>
+  <h1 id="welcome">Welcome back!</h1>
+  <div class="muted" id="date"></div>
+ </div>
+ <span class="tag">YOUR PERSONAL SPACE</span>
+</div>
 
-    <div class="card">
-      <h2>My Goals</h2>
-      <p>Strength · Stamina · Flexibility · Boxing</p>
-    </div>
+<section id="dashboard" class="section">
+ <div class="hero">
+  <span class="tag">YOUR JOURNEY STARTS HERE</span>
+  <h2>Small steps. Strong foundations.</h2>
+  <p>Build skills, explore movement and celebrate your consistency.</p>
+  <button class="primary" onclick="openPage('planner',document.querySelectorAll('.nav button')[1])">
+   View today's plan →
+  </button>
+ </div>
 
-    <div class="card">
-      <h2>Today's Progress</h2>
-      <p>Start building your consistency.</p>
-      <button onclick="alert('Keep going!')">
-        Let's Go
-      </button>
-    </div>
-  </main>
+ <div class="grid">
+  <div class="card">
+   <div class="muted">TODAY'S PROGRESS</div>
+   <div class="stat" id="percent">0%</div>
+   <div class="bar"><div class="fill" id="bar" style="width:0%"></div></div>
+  </div>
+  <div class="card">
+   <div class="muted">CURRENT STREAK</div>
+   <div class="stat" id="streak">0 days</div>
+   <div class="muted">Days with completed activities</div>
+  </div>
+  <div class="card">
+   <div class="muted">ACTIVE DAYS THIS WEEK</div>
+   <div class="stat" id="weekly">0 / 7</div>
+   <div class="muted">Your weekly consistency</div>
+  </div>
+ </div>
+
+ <div class="card">
+  <h2>Today's activities</h2>
+  <div id="dashboardTasks"></div>
+  <button class="secondary" onclick="openPage('planner',document.querySelectorAll('.nav button')[1])">See full plan →</button>
+ </div>
+
+ <div class="card">
+  <h2>Your weekly overview</h2>
+  <div class="days" id="week"></div>
+ </div>
+</section>
+
+<section id="planner" class="section hidden">
+ <div class="card">
+  <h2>Today's planner</h2>
+  <p class="muted">Your suggested activities. Adapt them to your energy and comfort.</p>
+  <div id="taskList"></div>
+ </div>
+</section>
+
+<section id="goals" class="section hidden">
+ <div class="card">
+  <h2>My personal goals</h2>
+  <p class="muted">Choose the skills and areas you want to develop.</p>
+  <div id="goalChoices"></div>
+  <button class="primary" onclick="saveGoals()">Save my goals</button>
+ </div>
+ <div class="card">
+  <h2>My fitness profile</h2>
+  <div class="field">
+   <label>Experience</label>
+   <select id="experience">
+    <option>Beginner</option><option>Some experience</option>
+   </select>
+  </div>
+  <div class="field">
+   <label>Equipment</label>
+   <select id="equipment">
+    <option>No equipment</option><option>Basic home equipment</option>
+    <option>Gym access</option>
+   </select>
+  </div>
+  <button class="primary" onclick="saveProfile()">Save profile</button>
+ </div>
+</section>
+
+<section id="calendar" class="section hidden">
+ <div class="card">
+  <h2>Activity calendar</h2>
+  <p class="muted">See which days you recorded completed activities.</p>
+  <div class="days" id="month"></div>
+ </div>
+</section>
+
+<section id="coach" class="section hidden">
+ <div class="card">
+  <span class="tag">PERSONAL PLANNING</span>
+  <h2>Your personal coach</h2>
+  <p class="muted">Tell the planner how much time and energy you have today.</p>
+  <div class="field">
+   <label>Time available</label>
+   <select id="time">
+    <option value="15">15 minutes</option>
+    <option value="30" selected>30 minutes</option>
+    <option value="45">45 minutes</option>
+    <option value="60">60 minutes</option>
+   </select>
+  </div>
+  <div class="field">
+   <label>How are you feeling?</label>
+   <select id="energy">
+    <option value="good">Good</option>
+    <option value="tired">A little tired</option>
+    <option value="rest">I need rest</option>
+   </select>
+  </div>
+  <button class="primary" onclick="makePlan()">Create today's suggestions</button>
+  <div id="recommendations" style="margin-top:20px"></div>
+ </div>
+</section>
+
+<footer>MY FITNESS HQ · Progress at your own pace.</footer>
+</main>
+</div>
+
+<script>
+const goalOptions=[
+ "Strength","Stamina","Flexibility","Boxing","Consistency",
+ "Balance and coordination","Mobility","General wellbeing","Sports skills"
+];
+
+const today=()=>{
+ const d=new Date();
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+};
+
+let saved={};
+try{saved=JSON.parse(localStorage.getItem("myFitnessHQ")||"{}")||{};}catch(e){saved={};}
+
+let data={
+ goals:saved.goals||goalOptions,
+ experience:saved.experience||"Beginner",
+ equipment:saved.equipment||"No equipment",
+ tasks:saved.tasks||{},
+ history:saved.history||{}
+};
+
+function persist(){
+ localStorage.setItem("myFitnessHQ",JSON.stringify(data));
+ render();
+}
+
+function openPage(id,button){
+ document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+}
+
+function tasksToday(){
+ const key=today();
+ if(!data.tasks[key]){
+  data.tasks[key]=[
+   "Choose an enjoyable movement activity",
+   "Explore a beginner strength or coordination skill",
+   "Practice comfortable mobility",
+   "Take time for recovery and regular meals"
+  ];
+ }
+ return data.tasks[key];
+}
+
+function renderTasks(){
+ const list=tasksToday();
+ const done=data.history[today()]||[];
+ ["taskList","dashboardTasks"].forEach(id=>{
+  const el=document.getElementById(id);
+  el.innerHTML="";
+  list.forEach((task,i)=>{
+   const row=document.createElement("label");
+   row.className="task";
+   const check=document.createElement("input");
+   check.type="checkbox";
+   check.checked=done.includes(i);
+   check.onchange=()=>{
+    let d=data.history[today()]||[];
+    if(check.checked&&!d.includes(i))d.push(i);
+    if(!check.checked)d=d.filter(x=>x!==i);
+    data.history[today()]=d;
+    persist();
+   };
+   const name=document.createElement("span");
+   name.textContent=task;
+   if(check.checked)name.className="done";
+   row.append(check,name);
+   el.append(row);
+  });
+ });
+}
+
+function saveGoals(){
+ data.goals=[...document.querySelectorAll("#goalChoices input:checked")].map(x=>x.value);
+ persist();
+ alert("Your goals have been saved!");
+}
+
+function saveProfile(){
+ data.experience=document.getElementById("experience").value;
+ data.equipment=document.getElementById("equipment").value;
+ persist();
+ alert("Your profile has been saved!");
+}
+
+function makePlan(){
+ const energy=document.getElementById("energy").value;
+ const time=Number(document.getElementById("time").value);
+ let items=[];
+
+ if(energy==="rest"){
+  items=["Prioritise rest and recovery","Choose comfortable everyday movement only if you feel like it"];
+ }else if(energy==="tired"){
+  items=["Try a gentle walk or relaxed movement","Explore comfortable mobility","Make room for rest"];
+ }else{
+  items=["Begin with a comfortable warm-up"];
+  if(data.goals.includes("Strength"))items.push("Explore beginner bodyweight movement fundamentals");
+  if(data.goals.includes("Boxing"))items.push("Learn basic boxing terminology or non-contact technique with qualified guidance");
+  if(data.goals.includes("Stamina"))items.push("Choose an enjoyable activity that gets you moving");
+  if(data.goals.includes("Balance and coordination"))items.push("Explore a simple balance or coordination activity");
+  if(data.goals.includes("Flexibility")||data.goals.includes("Mobility"))items.push("Practice comfortable mobility movements");
+  if(data.goals.includes("Sports skills"))items.push("Practise a sport skill you enjoy");
+  items.push("Finish by reflecting on how you feel");
+ }
+ if(time===15&&items.length>3)items=items.slice(0,3);
+ const out=document.getElementById("recommendations");
+ out.innerHTML="";
+ const heading=document.createElement("h3");
+ heading.textContent="Your suggestions";
+ out.append(heading);
+ items.forEach(item=>{
+  const p=document.createElement("p");
+  p.textContent="• "+item;
+  out.append(p);
+ });
+ const note=document.createElement("p");
+ note.className="muted";
+ note.textContent="These are general suggestions, not a prescribed training programme. Adapt to your comfort, take breaks and stop if you experience pain.";
+ out.append(note);
+}
+
+function renderGoals(){
+ const el=document.getElementById("goalChoices");
+ el.innerHTML="";
+ goalOptions.forEach(g=>{
+  const label=document.createElement("label");
+  label.className="goal";
+  const input=document.createElement("input");
+  input.type="checkbox";input.value=g;input.checked=data.goals.includes(g);
+  label.append(input,document.createTextNode(" "+g));
+  el.append(label);
+ });
+ document.getElementById("experience").value=data.experience;
+ document.getElementById("equipment").value=data.equipment;
+}
+
+function renderStats(){
+ const done=data.history[today()]||[];
+ const total=tasksToday().length;
+ const pct=total?Math.round(done.length/total*100):0;
+ document.getElementById("percent").textContent=pct+"%";
+ document.getElementById("bar").style.width=pct+"%";
+ let active=0;
+ for(let i=0;i<7;i++){
+  const d=new Date();
+  d.setDate(d.getDate()-i);
+  const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  if((data.history[key]||[]).length)active++;
+ }
+ document.getElementById("weekly").textContent=active+" / 7";
+
+ let count=0,d=new Date();
+ while(true){
+  const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  if(!(data.history[key]||[]).length)break;
+  count++;
+  d.setDate(d.getDate()-1);
+ }
+ document.getElementById("streak").textContent=count+" days";
+
+ const week=document.getElementById("week");
+ week.innerHTML="";
+ for(let i=6;i>=0;i--){
+  let d=new Date();d.setDate(d.getDate()-i);
+  const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const el=document.createElement("div");
+  el.className="day"+((data.history[key]||[]).length?" active":"");
+  el.innerHTML=d.toLocaleDateString("en",{weekday:"short"})+"<strong>"+((data.history[key]||[]).length?"✓":"—")+"</strong>";
+  week.append(el);
+ }
+}
+
+function renderCalendar(){
+ const el=document.getElementById("month");
+ el.innerHTML="";
+ const now=new Date();
+ const year=now.getFullYear(),month=now.getMonth();
+ const offset=new Date(year,month,1).getDay();
+ for(let i=0;i<offset;i++)el.append(document.createElement("div"));
+ for(let n=1;n<=new Date(year,month+1,0).getDate();n++){
+  const key=year+"-"+String(month+1).padStart(2,"0")+"-"+String(n).padStart(2,"0");
+  const cell=document.createElement("div");
+  cell.className="day"+((data.history[key]||[]).length?" active":"");
+  cell.textContent=n+((data.history[key]||[]).length?" ✓":"");
+  el.append(cell);
+ }
+}
+
+function render(){
+ renderTasks();
+ renderStats();
+ renderGoals();
+ renderCalendar();
+}
+
+document.getElementById("date").textContent=
+ new Date().toLocaleDateString("en",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+render();
+</script>
 </body>
 </html>
-
