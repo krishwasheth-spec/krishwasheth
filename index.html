@@ -416,6 +416,65 @@ function render(){
 document.getElementById("date").textContent=
  new Date().toLocaleDateString("en",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
 render();
+ 
+const dailyTaskIdeas = {
+  Strength: [
+    "Complete a beginner-friendly strength session",
+    "Practise controlled bodyweight movements"
+  ],
+  Stamina: [
+    "Do a comfortable walking or movement session",
+    "Practise steady movement at your own pace"
+  ],
+  Flexibility: [
+    "Try a gentle full-body stretching session",
+    "Practise beginner mobility movements"
+  ],
+  Boxing: [
+    "Practise basic boxing footwork",
+    "Review basic boxing stance and movement"
+  ],
+  Consistency: [
+    "Complete your daily habit checklist",
+    "Spend 10 minutes working towards one goal"
+  ],
+  Balance: [
+    "Practise simple balance exercises",
+    "Try a beginner coordination activity"
+  ],
+  Mobility: [
+    "Do a gentle joint mobility routine",
+    "Practise controlled movement"
+  ],
+  Wellbeing: [
+    "Take a mindful break",
+    "Spend a few minutes reflecting on your day"
+  ],
+  "Sports skills": [
+    "Practise one basic sports skill",
+    "Watch and study a beginner skills tutorial"
+  ]
+};
+
+function generateDailyTasks() {
+  const allTasks = Object.values(dailyTaskIdeas).flat();
+  const shuffled = [...allTasks].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, 3);
+}
+
+function showGeneratedTasks() {
+  const container = document.getElementById("generatedTasks");
+  if (!container) return;
+
+  const tasks = generateDailyTasks();
+
+  container.innerHTML = tasks.map(task => `
+    <label style="display:block; padding:12px; margin:8px 0;
+    border:1px solid #ddd; border-radius:10px;">
+      <input type="checkbox"> ${task}
+    </label>
+  `).join("");
+}
 </script>
 </body>
 </html>
