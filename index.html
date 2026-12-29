@@ -78,6 +78,23 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}
  .grid{grid-template-columns:1fr}
  .top{align-items:flex-start}
 }
+
+.task-generator-intro{margin-bottom:16px}
+.generator-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.generator-controls label{display:flex;flex-direction:column;gap:7px;font-size:13px}
+.generator-controls select{padding:11px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--dark)}
+.generated-task{border:1px solid var(--line);border-radius:13px;padding:16px;margin:12px 0;background:#fff}
+.generated-task h3{margin:0 0 7px;font-size:16px}
+.generated-task .task-meta{font-size:12px;color:var(--muted);margin-bottom:10px}
+.generated-task ol{padding-left:21px;margin:8px 0 12px}
+.generated-task li{margin:6px 0;line-height:1.45}
+.task-media{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.task-media a{color:var(--green);font-weight:700;font-size:13px}
+.task-complete{display:flex;align-items:center;gap:9px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.task-complete input{accent-color:var(--green);width:18px;height:18px}
+.generator-note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:14px}
+@media(max-width:600px){.generator-controls{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -148,6 +165,13 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}
   <p class="muted">Your suggested activities. Adapt them to your energy and comfort.</p>
   <div id="taskList"></div>
  </div>
+ <div class="card" style="padding:20px; margin:20px 0;">
+  <h2>Your Daily Task Generator</h2>
+  <p class="task-generator-intro">Get clear, specific activities based on your selected goals, available time, and energy. Choose your time and energy in <strong>My Coach</strong> first.</p>
+  <button class="primary" onclick="buildDailyTasks()">Build Today's Tasks</button>
+  <button class="secondary" onclick="showGeneratedTasks()">Show Saved Tasks</button>
+  <div id="generatedTasks" style="margin-top:15px;"></div>
+ </div>
 </section>
 
 <section id="goals" class="section hidden">
@@ -206,7 +230,7 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}
     <option value="rest">I need rest</option>
    </select>
   </div>
-  <button class="primary" onclick="makePlan()">Create today's suggestions</button>
+  <button class="primary" onclick="buildDailyTasks()">Build my detailed tasks</button>
   <div id="recommendations" style="margin-top:20px"></div>
  </div>
 </section>
@@ -240,6 +264,7 @@ let data={
 function persist(){
  localStorage.setItem("myFitnessHQ",JSON.stringify(data));
  render();
+ if (typeof showGeneratedTasks === "function") showGeneratedTasks();
 }
 
 function openPage(id,button){
@@ -251,13 +276,19 @@ function openPage(id,button){
 
 function tasksToday(){
  const key=today();
- if(!data.tasks[key]){
-  data.tasks[key]=[
-   "Choose an enjoyable movement activity",
-   "Explore a beginner strength or coordination skill",
-   "Practice comfortable mobility",
-   "Take time for recovery and regular meals"
-  ];
+ const oldGenericTasks=[
+  "Choose an enjoyable movement activity",
+  "Explore a beginner strength or coordination skill",
+  "Practice comfortable mobility",
+  "Take time for recovery and regular meals"
+ ];
+ if(!Array.isArray(data.tasks[key]) || data.tasks[key].some(task=>oldGenericTasks.includes(task))){
+  const detailed=chooseDetailedTasks();
+  data.tasks[key]=detailed.map(task=>task.title);
+  data.history[key]=[];
+  localStorage.setItem("myFitnessHQ",JSON.stringify(data));
+  localStorage.setItem(generatorStorageKey,JSON.stringify({date:key,tasks:detailed}));
+  localStorage.setItem(generatorCompletedKey,JSON.stringify([]));
  }
  return data.tasks[key];
 }
@@ -279,6 +310,7 @@ function renderTasks(){
     if(check.checked&&!d.includes(i))d.push(i);
     if(!check.checked)d=d.filter(x=>x!==i);
     data.history[today()]=d;
+    localStorage.setItem(generatorCompletedKey,JSON.stringify(d));
     persist();
    };
    const name=document.createElement("span");
@@ -417,114 +449,273 @@ document.getElementById("date").textContent=
  new Date().toLocaleDateString("en",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
 render();
  
-const dailyTaskIdeas = {
-  Strength: [
-    "Complete a beginner-friendly strength session",
-    "Practise controlled bodyweight movements"
-  ],
-  Stamina: [
-    "Do a comfortable walking or movement session",
-    "Practise steady movement at your own pace"
-  ],
-  Flexibility: [
-    "Try a gentle full-body stretching session",
-    "Practise beginner mobility movements"
-  ],
-  Boxing: [
-    "Practise basic boxing footwork",
-    "Review basic boxing stance and movement"
-  ],
-  Consistency: [
-    "Complete your daily habit checklist",
-    "Spend 10 minutes working towards one goal"
-  ],
-  Balance: [
-    "Practise simple balance exercises",
-    "Try a beginner coordination activity"
-  ],
-  Mobility: [
-    "Do a gentle joint mobility routine",
-    "Practise controlled movement"
-  ],
-  Wellbeing: [
-    "Take a mindful break",
-    "Spend a few minutes reflecting on your day"
-  ],
-  "Sports skills": [
-    "Practise one basic sports skill",
-    "Watch and study a beginner skills tutorial"
-  ]
-};
 
-function generateDailyTasks() {
-  const allTasks = Object.values(dailyTaskIdeas).flat();
-  const shuffled = [...allTasks].sort(() => Math.random() - 0.5);
-  return shuffled.slice(0, 3);
+const detailedTaskLibrary = [
+  {
+    id:"wall-push-up", goals:["Strength"], title:"Wall push-ups",
+    duration:4, level:"Beginner · no equipment",
+    steps:[
+      "Stand facing a clear wall, about an arm's length away.",
+      "Place your palms on the wall at chest height, a little wider than your shoulders.",
+      "Keep your body in one straight line. Bend your elbows and bring your chest gently toward the wall.",
+      "Push the wall away to return to the start. Try 5 slow, comfortable repetitions; pause whenever needed."
+    ],
+    demo:"https://www.youtube.com/watch?v=NkHMLUmckUI",
+    demoLabel:"Watch the wall push-up demonstration (British Heart Foundation)"
+  },
+  {
+    id:"chair-stand", goals:["Strength","Stamina"], title:"Chair sit-to-stands",
+    duration:4, level:"Beginner · sturdy chair",
+    steps:[
+      "Place a stable chair against a wall so it cannot slide.",
+      "Sit near the front with both feet flat on the floor.",
+      "Lean forward slightly and stand up slowly. Use your hands for support if needed.",
+      "Sit down with control. Try 5 comfortable repetitions."
+    ],
+    demo:"https://www.nhs.uk/live-well/exercise/strength-and-flex-exercise-plan-how-to-videos/",
+    demoLabel:"Watch the NHS sit-to-stand demonstration"
+  },
+  {
+    id:"calf-raises", goals:["Strength","Balance and coordination"], title:"Supported heel raises",
+    duration:3, level:"Beginner · chair or counter for support",
+    steps:[
+      "Stand behind a sturdy chair or beside a stable counter and hold it lightly.",
+      "Keep both feet pointing forward and your posture tall.",
+      "Slowly lift both heels, rise onto your toes, then lower with control.",
+      "Try 5 comfortable repetitions. Keep your hands on the support if you need balance."
+    ],
+    demo:"https://www.bhf.org.uk/strengthexercises",
+    demoLabel:"See the British Heart Foundation heel-raise demonstration"
+  },
+  {
+    id:"marching", goals:["Stamina"], title:"Easy marching in place",
+    duration:4, level:"Beginner · no equipment",
+    steps:[
+      "Stand in a clear space near a wall or sturdy chair if you want support.",
+      "March gently on the spot, lifting one foot and then the other.",
+      "Let your arms swing naturally and keep a pace where you can speak comfortably.",
+      "Continue for 1–2 minutes, then slow down and rest."
+    ],
+    demo:"https://www.cuh.nhs.uk/patient-information/home-exercise-programme/",
+    demoLabel:"See the Cambridge University Hospitals marching demonstration"
+  },
+  {
+    id:"shoulder-mobility", goals:["Flexibility","Mobility"], title:"Shoulder rolls and arm reaches",
+    duration:3, level:"Gentle mobility · no equipment",
+    steps:[
+      "Stand or sit comfortably with your shoulders relaxed.",
+      "Make 5 small, slow shoulder circles backward, then 5 forward.",
+      "Reach both arms gently forward, then lower them. Keep the movement comfortable.",
+      "Move slowly; do not force a stretch or push into pain."
+    ],
+    demo:"https://www.nhs.uk/live-well/exercise/strength-and-flex-exercise-plan-how-to-videos/",
+    demoLabel:"Explore NHS strength and flexibility demonstrations"
+  },
+  {
+    id:"supported-balance", goals:["Balance and coordination"], title:"Supported one-leg balance",
+    duration:3, level:"Beginner · sturdy support nearby",
+    steps:[
+      "Stand beside a sturdy counter or chair and hold it with one hand.",
+      "Keep your eyes looking forward and your standing foot flat.",
+      "Lift the other foot just slightly from the floor for up to 5 seconds.",
+      "Put it down, switch sides, and repeat once if it feels steady. Keep a hand on the support."
+    ],
+    demo:"https://www.nhsinform.scot/healthy-living/preventing-falls/keeping-well/strength-and-balance-exercises/",
+    demoLabel:"Read NHS inform's supported balance guidance"
+  },
+  {
+    id:"boxing-footwork", goals:["Boxing"], title:"Non-contact boxing footwork practice",
+    duration:4, level:"Beginner · clear floor space",
+    steps:[
+      "Make sure you have plenty of clear space and wear secure footwear.",
+      "Practise standing comfortably with one foot slightly ahead of the other; keep your knees relaxed.",
+      "Take a small step forward, bring the other foot after it, then take a small step back.",
+      "Repeat slowly for up to 1 minute, rest, and stop if you feel unsteady. No contact, sparring, or punching is needed."
+    ],
+    demo:null,
+    demoLabel:null
+  },
+  {
+    id:"mindful-reset", goals:["General wellbeing","Consistency"], title:"Five-minute reset",
+    duration:5, level:"Wellbeing · no equipment",
+    steps:[
+      "Put your phone aside and sit somewhere comfortable.",
+      "Take a few slow, natural breaths without forcing them.",
+      "Notice how you feel and choose one small thing that would help your day: water, a snack, a break, or getting ready for bed.",
+      "Write down one thing you learned or enjoyed today."
+    ],
+    demo:null,
+    demoLabel:null
+  },
+  {
+    id:"sport-skill-choice", goals:["Sports skills"], title:"Choose one sport skill to practise",
+    duration:5, level:"Skill practice · adapt to your sport",
+    steps:[
+      "Choose the sport you want to improve at today.",
+      "Pick one basic skill, such as a controlled pass, dribble, serve toss, or footwork pattern.",
+      "Practise slowly in a safe, open space for 3 minutes, taking breaks as needed.",
+      "Write down one thing that felt more controlled. Ask a qualified coach for sport-specific technique."
+    ],
+    demo:null,
+    demoLabel:null
+  }
+];
+
+const generatorStorageKey = "fitnessHQDetailedTasksV2";
+const generatorCompletedKey = "fitnessHQDetailedCompletedV2";
+
+function readGeneratorTasks() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(generatorStorageKey) || "null");
+    if (saved && saved.date === today() && Array.isArray(saved.tasks)) return saved;
+  } catch (e) {}
+  return null;
+}
+
+function chooseDetailedTasks() {
+  const energyEl = document.getElementById("energy");
+  const timeEl = document.getElementById("time");
+  const energy = energyEl ? energyEl.value : "good";
+  const availableMinutes = timeEl ? Number(timeEl.value) : 30;
+  const selectedGoals = Array.isArray(data.goals) ? data.goals : goalOptions;
+
+  if (energy === "rest") {
+    return [
+      detailedTaskLibrary.find(task => task.id === "mindful-reset")
+    ];
+  }
+
+  let eligible;
+  if (energy === "tired") {
+    eligible = detailedTaskLibrary.filter(task =>
+      ["shoulder-mobility","mindful-reset","supported-balance"].includes(task.id)
+    );
+  } else {
+    eligible = detailedTaskLibrary.filter(task =>
+      task.goals.some(goal => selectedGoals.includes(goal))
+    );
+  }
+
+  if (!eligible.length) {
+    eligible = [detailedTaskLibrary.find(task => task.id === "mindful-reset")];
+  }
+
+  // Pick a small set with variety; the tasks are saved so refreshing won't change them.
+  const shuffled = [...eligible].sort(() => Math.random() - 0.5);
+  const maxTasks = availableMinutes <= 15 ? 2 : 3;
+  const chosen = [];
+  const usedGoals = new Set();
+
+  for (const task of shuffled) {
+    const matchingGoal = task.goals.find(goal => selectedGoals.includes(goal)) || task.goals[0];
+    if (!usedGoals.has(matchingGoal) || chosen.length === 0) {
+      chosen.push(task);
+      usedGoals.add(matchingGoal);
+    }
+    if (chosen.length >= maxTasks) break;
+  }
+
+  return chosen.length ? chosen : [detailedTaskLibrary.find(task => task.id === "mindful-reset")];
+}
+
+function buildDailyTasks() {
+  const tasks = chooseDetailedTasks();
+  data.tasks[today()] = tasks.map(task => task.title);
+  data.history[today()] = [];
+  localStorage.setItem("myFitnessHQ", JSON.stringify(data));
+  localStorage.setItem(generatorStorageKey, JSON.stringify({date:today(), tasks}));
+  localStorage.setItem(generatorCompletedKey, JSON.stringify([]));
+  render();
+  showGeneratedTasks();
+  openPage("planner", document.querySelectorAll(".nav button")[1]);
+  document.getElementById("generatedTasks").scrollIntoView({behavior:"smooth", block:"start"});
 }
 
 function showGeneratedTasks() {
   const container = document.getElementById("generatedTasks");
   if (!container) return;
 
-  let savedTasks = JSON.parse(
-    localStorage.getItem("generatedFitnessTasks") || "null"
-  );
-
-  if (!savedTasks) {
-    savedTasks = generateDailyTasks();
-    localStorage.setItem(
-      "generatedFitnessTasks",
-      JSON.stringify(savedTasks)
-    );
+  const saved = readGeneratorTasks();
+  if (!saved) {
+    container.innerHTML = '<p class="muted">Choose your time and energy in My Coach, then select “Build today’s tasks”.</p>';
+    return;
   }
 
+  let completed = [];
+  try {
+    completed = JSON.parse(localStorage.getItem(generatorCompletedKey) || "[]");
+    if (!Array.isArray(completed)) completed = [];
+  } catch (e) { completed = []; }
+
   container.innerHTML = "";
+  saved.tasks.forEach((task, index) => {
+    const card = document.createElement("article");
+    card.className = "generated-task";
 
-  savedTasks.forEach((task, index) => {
-    const label = document.createElement("label");
-    label.style.display = "block";
-    label.style.padding = "12px";
-    label.style.margin = "8px 0";
+    const heading = document.createElement("h3");
+    heading.textContent = (index + 1) + ". " + task.title;
+    card.append(heading);
 
+    const meta = document.createElement("div");
+    meta.className = "task-meta";
+    meta.textContent = task.duration + " minutes · " + task.level;
+    card.append(meta);
+
+    const steps = document.createElement("ol");
+    task.steps.forEach(step => {
+      const li = document.createElement("li");
+      li.textContent = step;
+      steps.append(li);
+    });
+    card.append(steps);
+
+    if (task.demo) {
+      const media = document.createElement("div");
+      media.className = "task-media";
+      const link = document.createElement("a");
+      link.href = task.demo;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "▶ " + task.demoLabel;
+      media.append(link);
+      card.append(media);
+    }
+
+    const completeLabel = document.createElement("label");
+    completeLabel.className = "task-complete";
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
-
-    const completed = JSON.parse(
-      localStorage.getItem("completedFitnessTasks") || "[]"
-    );
-
     checkbox.checked = completed.includes(index);
-
-    checkbox.onchange = () => {
-      const updated = JSON.parse(
-        localStorage.getItem("completedFitnessTasks") || "[]"
-      );
-
+    checkbox.addEventListener("change", () => {
+      let current = [];
+      try { current = JSON.parse(localStorage.getItem(generatorCompletedKey) || "[]"); } catch (e) {}
+      if (!Array.isArray(current)) current = [];
       const next = checkbox.checked
-        ? [...new Set([...updated, index])]
-        : updated.filter(i => i !== index);
+        ? [...new Set([...current, index])]
+        : current.filter(item => item !== index);
+      localStorage.setItem(generatorCompletedKey, JSON.stringify(next));
+      data.history[today()] = next;
+      localStorage.setItem("myFitnessHQ", JSON.stringify(data));
+      render();
+      showGeneratedTasks();
+    });
+    const labelText = document.createElement("span");
+    labelText.textContent = "Mark this task complete";
+    completeLabel.append(checkbox, labelText);
+    card.append(completeLabel);
 
-      localStorage.setItem(
-        "completedFitnessTasks",
-        JSON.stringify(next)
-      );
-    };
-
-    label.append(checkbox, document.createTextNode(" " + task));
-    container.append(label);
+    container.append(card);
   });
+
+  const note = document.createElement("p");
+  note.className = "generator-note";
+  note.textContent = "These are gentle starter activities, not a test or a requirement. Choose a comfortable version, take breaks, and stop if anything hurts or you feel unwell. If you have an injury or health concern, check with a parent/guardian and a qualified health professional before trying an activity.";
+  container.append(note);
 }
 
+render();
+showGeneratedTasks();
 </script>
- <section class="card" style="padding:20px; margin:20px 0;">
-  <h2>Your Daily Task Generator</h2>
-  <p>Get three fresh tasks to work towards your goals.</p>
 
-  <button class="primary" onclick="showGeneratedTasks()">
-    Generate My Tasks
-  </button>
-
-  <div id="generatedTasks" style="margin-top:15px;"></div>
-</section>
 </body>
 </html>
