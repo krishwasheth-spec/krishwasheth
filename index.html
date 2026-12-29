@@ -608,19 +608,17 @@ function readGeneratorTasks() {
 }
 
 function chooseDetailedTasks() {
-  const energyEl = document.getElementById("energy");
-  const timeEl = document.getElementById("time");
-  const energy = energyEl ? energyEl.value : "good";
+  const energyEl = document.getElementById('energy');
+  const timeEl = document.getElementById('time');
+  const energy = energyEl ? energyEl.value : 'good';
   const availableMinutes = timeEl ? Number(timeEl.value) : 30;
   const selectedGoals = Array.isArray(data.goals) ? data.goals : goalOptions;
 
-  if (energy === "rest") {
-    return [detailedTaskLibrary.find(task => task.id === "mindful-reset")];
-  }
+  if (energy === 'rest') return [detailedTaskLibrary.find(task => task.id === 'mindful-reset')];
 
-  if (energy === "tired") {
+  if (energy === 'tired') {
     const gentleTasks = detailedTaskLibrary.filter(task =>
-      ["shoulder-mobility", "gentle-leg-stretch", "ankle-mobility", "mindful-reset"].includes(task.id)
+      ['shoulder-mobility', 'gentle-leg-stretch', 'ankle-mobility', 'mindful-reset'].includes(task.id)
     );
     return gentleTasks.slice(0, availableMinutes <= 15 ? 1 : 2);
   }
@@ -628,38 +626,36 @@ function chooseDetailedTasks() {
   const matchingGoals = selectedGoals.filter(goal =>
     detailedTaskLibrary.some(task => task.goals.includes(goal))
   );
+  if (!matchingGoals.length) return [detailedTaskLibrary.find(task => task.id === 'mindful-reset')];
 
-  if (!matchingGoals.length) {
-    return [detailedTaskLibrary.find(task => task.id === "mindful-reset")];
-  }
-
-  // Rotate the starting goal each day, so a short plan still covers every
-  // selected goal across the week instead of repeatedly choosing one category.
   const now = new Date();
   const startOfYear = new Date(now.getFullYear(), 0, 0);
   const dayOfYear = Math.floor((now - startOfYear) / 86400000);
+  // Keep time free for breaks and transitions. A 15-minute plan has an 11-minute activity budget.
+  const breakBuffer = availableMinutes <= 15 ? 4 : 5;
+  const activityBudget = Math.max(0, availableMinutes - breakBuffer);
+  const maxTasks = availableMinutes <= 15 ? 3 : availableMinutes <= 30 ? 5 : 6;
   const offset = dayOfYear % matchingGoals.length;
   const rotatedGoals = matchingGoals.slice(offset).concat(matchingGoals.slice(0, offset));
-  const maxTasks = availableMinutes <= 15 ? 2 : 3;
   const chosen = [];
   const usedTaskIds = new Set();
+  let usedMinutes = 0;
 
   for (const goal of rotatedGoals) {
+    if (chosen.length >= maxTasks) break;
     const candidates = detailedTaskLibrary.filter(task =>
-      task.goals.includes(goal) && !usedTaskIds.has(task.id)
+      task.goals.includes(goal) && !usedTaskIds.has(task.id) &&
+      task.duration <= activityBudget - usedMinutes
     );
     if (!candidates.length) continue;
-
-    // Prefer a task dedicated to this goal over one shared by several goals.
-    candidates.sort((a, b) => a.goals.length - b.goals.length);
-    const task = candidates[0];
+    candidates.sort((a, b) => a.goals.length - b.goals.length || a.duration - b.duration);
+    const goalIndex = matchingGoals.indexOf(goal);
+    const task = candidates[(dayOfYear + goalIndex) % candidates.length];
     chosen.push(task);
     usedTaskIds.add(task.id);
-
-    if (chosen.length >= maxTasks) break;
+    usedMinutes += task.duration;
   }
-
-  return chosen.length ? chosen : [detailedTaskLibrary.find(task => task.id === "mindful-reset")];
+  return chosen.length ? chosen : [detailedTaskLibrary.find(task => task.id === 'mindful-reset')];
 }
 
 function buildDailyTasks() {
@@ -694,8 +690,16 @@ function showGeneratedTasks() {
   container.innerHTML = "";
   const rotationNote = document.createElement("p");
   rotationNote.className = "generator-note";
-  rotationNote.textContent = "Your selected goals rotate across days. A shorter plan focuses on a couple of goals today, then gives the others their turn on upcoming days.";
+  rotationNote.textContent = "Your selected goals are included together whenever they fit your available time. When you select more goals than can fit, the starting goal rotates across days.";
   container.append(rotationNote);
+
+  const activityMinutes = saved.tasks.reduce((sum, task) => sum + (Number(task.duration) || 0), 0);
+  const timeSummary = document.createElement("p");
+  timeSummary.className = "task-meta";
+  timeSummary.textContent = activityMinutes + " minutes of activities · " +
+    Math.max(0, Number(document.getElementById("time").value || 15) - activityMinutes) +
+    " minutes left for breaks and transitions."; 
+  container.append(timeSummary);
 
   saved.tasks.forEach((task, index) => {
     const card = document.createElement("article");
