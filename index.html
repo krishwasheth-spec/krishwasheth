@@ -523,6 +523,42 @@ const detailedTaskLibrary = [
     demoLabel:"Read NHS inform's supported balance guidance"
   },
   {
+    id:"gentle-leg-stretch", goals:["Flexibility"], title:"Gentle supported leg stretch",
+    duration:3, level:"Gentle flexibility · wall or sturdy chair",
+    steps:[
+      "Stand beside a wall or sturdy chair and hold it lightly for support.",
+      "Step one foot a little behind the other, keeping both feet pointing forward.",
+      "Bend the front knee slightly until you notice a gentle stretch in the back leg.",
+      "Hold comfortably for about 10 seconds, without bouncing or forcing the stretch. Switch sides."
+    ],
+    demo:"https://www.nhs.uk/live-well/exercise/strength-and-flex-exercise-plan-how-to-videos/",
+    demoLabel:"Explore NHS strength and flexibility demonstrations"
+  },
+  {
+    id:"ankle-mobility", goals:["Mobility"], title:"Gentle ankle mobility",
+    duration:3, level:"Gentle mobility · chair or wall nearby",
+    steps:[
+      "Sit comfortably or stand beside a sturdy support.",
+      "Lift one foot slightly and make 5 small, slow circles with your ankle.",
+      "Change direction, then place that foot down.",
+      "Repeat on the other side. Keep the circles small and comfortable."
+    ],
+    demo:null,
+    demoLabel:null
+  },
+  {
+    id:"toe-tap-coordination", goals:["Balance and coordination"], title:"Supported alternating toe taps",
+    duration:3, level:"Beginner · sturdy chair or counter",
+    steps:[
+      "Stand facing a sturdy chair or counter and hold it lightly.",
+      "Tap one foot gently forward, bring it back, then tap the other foot forward.",
+      "Keep your steps small and your body steady; look ahead rather than down if comfortable.",
+      "Continue slowly for up to 30 seconds, rest, and repeat once only if you feel steady."
+    ],
+    demo:"https://www.nhsinform.scot/healthy-living/preventing-falls/keeping-well/strength-and-balance-exercises/",
+    demoLabel:"Read NHS inform's strength and balance guidance"
+  },
+  {
     id:"boxing-footwork", goals:["Boxing"], title:"Non-contact boxing footwork practice",
     duration:4, level:"Beginner · clear floor space",
     steps:[
@@ -579,38 +615,47 @@ function chooseDetailedTasks() {
   const selectedGoals = Array.isArray(data.goals) ? data.goals : goalOptions;
 
   if (energy === "rest") {
-    return [
-      detailedTaskLibrary.find(task => task.id === "mindful-reset")
-    ];
+    return [detailedTaskLibrary.find(task => task.id === "mindful-reset")];
   }
 
-  let eligible;
   if (energy === "tired") {
-    eligible = detailedTaskLibrary.filter(task =>
-      ["shoulder-mobility","mindful-reset","supported-balance"].includes(task.id)
+    const gentleTasks = detailedTaskLibrary.filter(task =>
+      ["shoulder-mobility", "gentle-leg-stretch", "ankle-mobility", "mindful-reset"].includes(task.id)
     );
-  } else {
-    eligible = detailedTaskLibrary.filter(task =>
-      task.goals.some(goal => selectedGoals.includes(goal))
-    );
+    return gentleTasks.slice(0, availableMinutes <= 15 ? 1 : 2);
   }
 
-  if (!eligible.length) {
-    eligible = [detailedTaskLibrary.find(task => task.id === "mindful-reset")];
+  const matchingGoals = selectedGoals.filter(goal =>
+    detailedTaskLibrary.some(task => task.goals.includes(goal))
+  );
+
+  if (!matchingGoals.length) {
+    return [detailedTaskLibrary.find(task => task.id === "mindful-reset")];
   }
 
-  // Pick a small set with variety; the tasks are saved so refreshing won't change them.
-  const shuffled = [...eligible].sort(() => Math.random() - 0.5);
+  // Rotate the starting goal each day, so a short plan still covers every
+  // selected goal across the week instead of repeatedly choosing one category.
+  const now = new Date();
+  const startOfYear = new Date(now.getFullYear(), 0, 0);
+  const dayOfYear = Math.floor((now - startOfYear) / 86400000);
+  const offset = dayOfYear % matchingGoals.length;
+  const rotatedGoals = matchingGoals.slice(offset).concat(matchingGoals.slice(0, offset));
   const maxTasks = availableMinutes <= 15 ? 2 : 3;
   const chosen = [];
-  const usedGoals = new Set();
+  const usedTaskIds = new Set();
 
-  for (const task of shuffled) {
-    const matchingGoal = task.goals.find(goal => selectedGoals.includes(goal)) || task.goals[0];
-    if (!usedGoals.has(matchingGoal) || chosen.length === 0) {
-      chosen.push(task);
-      usedGoals.add(matchingGoal);
-    }
+  for (const goal of rotatedGoals) {
+    const candidates = detailedTaskLibrary.filter(task =>
+      task.goals.includes(goal) && !usedTaskIds.has(task.id)
+    );
+    if (!candidates.length) continue;
+
+    // Prefer a task dedicated to this goal over one shared by several goals.
+    candidates.sort((a, b) => a.goals.length - b.goals.length);
+    const task = candidates[0];
+    chosen.push(task);
+    usedTaskIds.add(task.id);
+
     if (chosen.length >= maxTasks) break;
   }
 
@@ -647,6 +692,11 @@ function showGeneratedTasks() {
   } catch (e) { completed = []; }
 
   container.innerHTML = "";
+  const rotationNote = document.createElement("p");
+  rotationNote.className = "generator-note";
+  rotationNote.textContent = "Your selected goals rotate across days. A shorter plan focuses on a couple of goals today, then gives the others their turn on upcoming days.";
+  container.append(rotationNote);
+
   saved.tasks.forEach((task, index) => {
     const card = document.createElement("article");
     card.className = "generated-task";
@@ -657,7 +707,9 @@ function showGeneratedTasks() {
 
     const meta = document.createElement("div");
     meta.className = "task-meta";
-    meta.textContent = task.duration + " minutes · " + task.level;
+    const matchedGoals = task.goals.filter(goal => (data.goals || []).includes(goal));
+    meta.textContent = task.duration + " minutes · " + task.level +
+      (matchedGoals.length ? " · Focus: " + matchedGoals.join(", ") : "");
     card.append(meta);
 
     const steps = document.createElement("ol");
